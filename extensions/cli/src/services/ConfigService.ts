@@ -7,6 +7,7 @@ import {
 import { DefaultApiInterface } from "@continuedev/sdk/dist/api/dist/index.js";
 
 import { isStringRule } from "src/hubLoader.js";
+import { discoverLocalMcpServers } from "src/mcpDiscovery.js";
 import { loadMarkdownRulesWithMetadata } from "src/systemMessage.js";
 import { getErrorString } from "src/util/error.js";
 
@@ -96,6 +97,7 @@ export class ConfigService
       packageIdentifiers,
       additional,
     );
+    this.processDiscoveredMcpServers(additional);
     this.processAgentFileRules(agentFileState, packageIdentifiers);
     this.processRulesAndPrompts(
       options.rule || [],
@@ -154,6 +156,14 @@ export class ConfigService
       } catch (e) {
         logger.warn(`Failed to add MCP server "${mcp}": ${getErrorString(e)}`);
       }
+    }
+  }
+
+  private processDiscoveredMcpServers(additional: AssistantUnrolled): void {
+    const { servers, warnings } = discoverLocalMcpServers();
+    for (const w of warnings) logger.warn(w);
+    for (const server of servers) {
+      additional.mcpServers!.push(server);
     }
   }
 
